@@ -86,9 +86,9 @@ async def _access_token(c: httpx2.AsyncClient) -> str:
     if r.status_code == 400 and r.json().get("error") == "invalid_grant":  # e.g. 7 days passed in "Testing" mode
         _save(d | {"expired": True})
         _cache.clear()
-        raise GatewayError("NOT_CONNECTED", "Google sign-in expired. " + FIX)
+        raise GatewayError("NOT_CONNECTED", "Google sign-in expired. " + FIX, nothing_changed=True)
     if r.status_code != 200:
-        raise GatewayError("APP_ERROR", f"Google sign-in refresh failed (HTTP {r.status_code}).", r.status_code >= 500)
+        raise GatewayError("APP_ERROR", f"Google sign-in refresh failed (HTTP {r.status_code}).", r.status_code >= 500, nothing_changed=True)  # before the real request: nothing was sent
     j = r.json()
     _cache.update(token=j["access_token"], exp=time.time() + j.get("expires_in", 3600))
     return _cache["token"]
@@ -101,17 +101,17 @@ def _fail(r: httpx2.Response) -> GatewayError:
         return GatewayError("APP_ERROR", "Google rejected the sign-in token and did not act on the request. "
                                          "Sign in again, then retry. " + FIX, True, nothing_changed=True)
     if code == 429 or (code == 403 and "ateLimitExceeded" in r.text):
-        return GatewayError("RATE_LIMITED", "Google Calendar rate limit reached. Wait a minute and try again.", True)
+        return GatewayError("RATE_LIMITED", "Google Calendar rate limit reached. Wait a minute and try again.", True, nothing_changed=True)
     if code == 403:
         return GatewayError("APP_ERROR", "Google refused access. Check that the Calendar API is enabled in your Google project "
-                                         "and that you signed in with the calendar.events permission.")
+                                         "and that you signed in with the calendar.events permission.", nothing_changed=True)
     if code == 404:
-        return GatewayError("NOT_FOUND", "Google Calendar could not find that calendar.")
-    return GatewayError("APP_ERROR", f"Google Calendar returned an error (HTTP {code}).", code >= 500)
+        return GatewayError("NOT_FOUND", "Google Calendar could not find that calendar.", nothing_changed=True)
+    return GatewayError("APP_ERROR", f"Google Calendar returned an error (HTTP {code}).", code >= 500, nothing_changed=code < 500)
 
 
 async def _call(method: str, path: str, **kw) -> dict:
-    async with httpx2.AsyncClient(transport=_transport) as c:
+    async with httpx2.AsyncClient(transport=_transport, timeout=None) as c:  # core.TIMEOUT is the one limit
         token = await _access_token(c)
         r = await c.request(method, API + path, headers={"Authorization": f"Bearer {token}"}, **kw)
     if r.status_code != 200:

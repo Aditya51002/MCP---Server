@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Literal
 
+import httpx2
 from pydantic import BaseModel, ValidationError
 
 TIMEOUT = 10.0
@@ -199,13 +200,10 @@ async def _run(kind: str, action: Action | None, raw: Any) -> dict:
             data = await asyncio.wait_for(action.run(args), TIMEOUT)
             last = None
             break
-        except asyncio.TimeoutError:
-            last = GatewayError(
-                "TIMEOUT",
-                f"{action.app} did not answer in {TIMEOUT:g}s. Try again later." if kind == "read"
-                else f"{action.app} did not answer in {TIMEOUT:g}s. Check {action.app} to see if the change was made before trying again.",
-                kind == "read",
-            )
+        except (asyncio.TimeoutError, httpx2.TimeoutException):  # our own limit, or one a library raised
+            last = GatewayError("TIMEOUT", f"{action.app} did not answer in {TIMEOUT:g}s." + (" Try again later." if kind == "read" else ""), kind == "read")
+        except httpx2.TransportError:  # connection lost, reset or refused
+            last = GatewayError("APP_ERROR", f"The connection to {action.app} was lost.", True)
         except GatewayError as e:
             last = e
             if e.code != "APP_ERROR" or not e.retryable:  # only transient app failures are worth a second try
@@ -213,8 +211,9 @@ async def _run(kind: str, action: Action | None, raw: Any) -> dict:
         except Exception:  # never forward exception text: it may hold a token or a raw reply
             last = GatewayError("APP_ERROR", f"{action.app} failed unexpectedly.", True)
     if last:
-        if kind == "write" and not last.nothing_changed:
-            last.retryable = False  # the call reached the app, so we cannot know the change was not made
+        if kind == "write" and not last.nothing_changed:  # timeout, lost connection, 5xx: the call may have reached the app
+            last.retryable = False
+            last.message += f" Check {action.app} to see if the change was made before trying again."
         raise last
     if kind == "write":
         return {"action_id": action.id, "data": data}

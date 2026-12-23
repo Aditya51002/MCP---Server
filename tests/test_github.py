@@ -158,3 +158,30 @@ async def test_missing_token_is_not_connected_and_makes_no_call(monkeypatch):
         await list_()
     assert e.value.code == "NOT_CONNECTED" and "GITHUB_TOKEN" in e.value.message and seen == []
     assert core.connections()[0]["status"] == "not_connected"
+
+
+@pytest.mark.parametrize("action,inp", [("github.list_issues", {}), ("github.get_issue", {"issue_number": 1})])
+@pytest.mark.parametrize("other", [{"owner": "someone-else", "repo": "r"}, {"owner": "Aditya51002", "repo": "other-repo"}, {"owner": "Aditya5100", "repo": "MCP---Server"}])
+async def test_github_repos_refuses_other_repos_before_any_call(monkeypatch, action, inp, other):
+    monkeypatch.setenv("GITHUB_REPOS", "Aditya51002/MCP---Server")
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[issue(1)]))
+    with pytest.raises(GatewayError) as e:
+        await core.run_action("read", action, other | inp)
+    assert e.value.code == "INVALID_INPUT" and "GITHUB_REPOS" in e.value.message and "Aditya51002/MCP---Server" in e.value.message
+    assert seen == []  # nothing was sent to GitHub
+
+
+async def test_github_repos_ignores_letter_case_and_accepts_a_list(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOS", " Aditya51002/MCP---Server , Org/Other\nOrg/Third")
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(1) if req.url.path.endswith("/1") else [issue(1)]))
+    for owner, repo in (("aditya51002", "mcp---server"), ("ADITYA51002", "MCP---SERVER"), ("org", "OTHER"), ("Org", "third")):
+        r = await core.run_action("read", "github.list_issues", {"owner": owner, "repo": repo})
+        assert r["data"][0]["number"] == 1
+    assert len(seen) == 4
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+async def test_without_github_repos_any_repo_is_allowed(monkeypatch, value):
+    monkeypatch.delenv("GITHUB_REPOS", raising=False) if value is None else monkeypatch.setenv("GITHUB_REPOS", value)
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[issue(1)]))
+    assert (await list_(owner="anyone", repo="anything"))["data"][0]["number"] == 1

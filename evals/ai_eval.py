@@ -6,7 +6,8 @@
 A = the five gateway tools (find_actions uses the improved search). B = one tool per action (86 tools).
 Both see the same 86 actions and the same context; every app reply is faked, nothing touches GitHub or Google.
 Credentials come from the environment (ANTHROPIC_API_KEY or `ant auth login`) and are never printed or saved.
-Each finished conversation is appended to a .jsonl file, so a stop (budget, error) loses nothing and a rerun continues.
+Each finished conversation is appended to a .jsonl file, so a stop (budget, error) loses nothing and a rerun continues;
+--max-usd then counts what the file already cost, so it is the total limit for that file.
 """
 import argparse
 import asyncio
@@ -40,7 +41,13 @@ class BudgetExceeded(Exception):
 
 class Budget:
     def __init__(self, limit_usd: float, price: tuple[float, float]):
-        self.limit, self.price, self.spent = limit_usd, price, 0.0
+        self.limit, self.price, self.spent, self.carried = limit_usd, price, 0.0, 0.0  # carried: already saved by earlier runs, counted in spent
+
+    def carry(self, saved_records) -> None:
+        """A run that continues a results file starts with what that file already cost; --max-usd is the total for the file."""
+        for r in saved_records:  # a file from before cost_usd was saved: estimate from its token counts
+            self.carried += r["cost_usd"] if "cost_usd" in r else (r["input_tokens"] * self.price[0] + r["output_tokens"] * self.price[1]) / 1e6
+        self.spent += self.carried
 
     def check(self, prompt_chars: int) -> None:
         """Stop BEFORE a call that could push the total past the limit (worst case: a full prompt and max_tokens of output)."""
@@ -111,7 +118,7 @@ def outcome(expected: str | None, att: list[dict]) -> str:
 async def converse(model, setup: str, req: dict, tools: list, execute, by_name: dict, budget: Budget) -> dict:
     messages = [{"role": "user", "content": req["request"]}]
     calls, find_results, tin, tout, api_calls, stop = [], [], 0, 0, 0, None
-    t0 = time.monotonic()
+    t0, spent0 = time.monotonic(), budget.spent
     for _ in range(MAX_TURNS):
         budget.check(len(json.dumps(tools)) + len(json.dumps(messages, default=str)))
         resp = await model.create(system=setups.CONTEXT, tools=tools, messages=messages, max_tokens=MAX_OUT)
@@ -141,7 +148,7 @@ async def converse(model, setup: str, req: dict, tools: list, execute, by_name: 
         "find_results": find_results, "calls": calls, "attempts": att,
         "outcome": outcome(req["expected_action"], att),
         "executed_ok": bool(req["expected_action"]) and any(a["action_id"] == req["expected_action"] and not a["error"] for a in att),
-        "input_tokens": tin, "output_tokens": tout, "api_calls": api_calls, "seconds": round(time.monotonic() - t0, 2),
+        "input_tokens": tin, "output_tokens": tout, "cost_usd": round(budget.spent - spent0, 6), "api_calls": api_calls, "seconds": round(time.monotonic() - t0, 2),
         "stop_reason": stop, "final_text": final[:300],
     }
 
@@ -158,6 +165,7 @@ async def run(model, model_name: str, tools: dict, reqs: list, runs: int, budget
         for line in path.read_text().splitlines():
             r = json.loads(line)
             done[(r["id"], r["setup"], r["run"])] = r
+    budget.carry(done.values())
     with tempfile.TemporaryDirectory() as tmp, fake_world(tmp) as by_name:
         import server
         async with Client(server.mcp) as client:
@@ -256,7 +264,7 @@ class AnthropicModel:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, choices=sorted(PRICES))
-    ap.add_argument("--max-usd", type=float, required=True, help="hard limit: the run stops before a call that could pass it")
+    ap.add_argument("--max-usd", type=float, required=True, help="hard limit for the whole results file, earlier runs included: the run stops before a call that could pass it")
     ap.add_argument("--runs", type=int, default=RUNS)
     ap.add_argument("--trial", action="store_true", help="3 requests, 1 run each")
     a = ap.parse_args()
@@ -272,7 +280,7 @@ def main() -> None:
         print(f"\n{e}\nSaved so far: {path} (run again with a higher --max-usd to continue)")
         sys.exit(2)
     show(summarize(records))
-    print(f"\nspent about ${budget.spent:.4f} (limit ${a.max_usd:.2f})")
+    print(f"\nspent about ${budget.spent:.4f} in total, including ${budget.carried:.4f} from earlier runs of this file (limit ${a.max_usd:.2f})")
 
 
 if __name__ == "__main__":

@@ -183,3 +183,39 @@ def test_a_request_counts_once_however_many_times_it_is_run():
 
 def test_every_model_has_a_price():
     assert set(ai_eval.PRICES) == {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"}
+
+
+async def test_every_saved_conversation_records_its_cost_and_the_costs_add_up(tools, tmp_path):
+    recs, budget = await go(Scripted(oracle), tools, tmp_path)
+    assert all(r["cost_usd"] > 0 for r in recs) and sum(r["cost_usd"] for r in recs) == pytest.approx(budget.spent, rel=1e-3)
+
+
+async def test_a_continued_run_counts_the_cost_already_in_the_file_against_the_limit(tools, tmp_path):
+    reqs = ai_eval.select(False, 1)[0]
+    path, limit = tmp_path / "r.jsonl", 0.01
+    with pytest.raises(ai_eval.BudgetExceeded):
+        await ai_eval.run(Scripted(oracle), "fake", tools, reqs, 1, ai_eval.Budget(limit, HAIKU), path)
+    saved = sum(json.loads(x)["cost_usd"] for x in path.read_text().splitlines())
+    assert 0 < saved <= limit
+    again = ai_eval.Budget(limit, HAIKU)  # the same --max-usd on the second run
+    with pytest.raises(ai_eval.BudgetExceeded):
+        await ai_eval.run(Scripted(oracle), "fake", tools, reqs, 1, again, path)
+    total = sum(json.loads(x)["cost_usd"] for x in path.read_text().splitlines())
+    assert again.carried == pytest.approx(saved, abs=1e-6) and again.spent >= saved
+    assert total <= limit  # without the fix this would be up to twice the limit
+    assert again.spent == pytest.approx(total, abs=1e-5)
+
+
+async def test_a_run_whose_file_already_cost_the_whole_limit_makes_no_call(tools, tmp_path):
+    path = tmp_path / "r.jsonl"
+    path.write_text(json.dumps({"id": "r01", "setup": "A", "run": 1, "cost_usd": 0.5, "input_tokens": 1, "output_tokens": 1}) + "\n")
+    model = Scripted(oracle)
+    with pytest.raises(ai_eval.BudgetExceeded):
+        await ai_eval.run(model, "fake", tools, ai_eval.select(False, 1)[0], 1, ai_eval.Budget(0.5, HAIKU), path)
+    assert model.calls == 0
+
+
+def test_a_file_from_before_cost_was_saved_is_estimated_from_its_tokens():
+    b = ai_eval.Budget(1.0, HAIKU)
+    b.carry([{"input_tokens": 1_000_000, "output_tokens": 1_000_000}, {"cost_usd": 0.25}])
+    assert b.carried == pytest.approx(0.10 + 0.50 + 0.25) and b.spent == b.carried
