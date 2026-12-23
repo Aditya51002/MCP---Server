@@ -19,6 +19,18 @@ def test_no_names_returns_whole_catalog_without_steps():
     assert all("steps" not in i for i in items)
 
 
+def test_empty_names_same_as_no_names():
+    assert core.find_setup([]) == core.find_setup() == core.find_setup(None)
+
+
+def test_zoho_note_and_team_note():
+    zoho = core.find_setup(["Zoho CRM"])["items"][0]["steps"]
+    assert any("Connect Claude to Zoho CRM" in s for s in zoho)
+    for i in core.CATALOG:
+        assert (i["type"] == "skill") or any("Team or Enterprise" in s for s in i["steps"])
+        assert i["checked_on"] == "unconfirmed"
+
+
 def test_unknown_name_is_refused_and_lists_valid_names():
     with pytest.raises(GatewayError) as e:
         core.find_setup(["xlsx", "Notion"])

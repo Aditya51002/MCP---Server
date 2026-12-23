@@ -4,9 +4,11 @@
     "type": "skill",
     "use_for": "Create and edit Excel spreadsheets: tables, formulas, charts, cleaning messy data.",
     "steps": [
-      "Open Claude settings and find the Skills section.",
-      "Turn on the xlsx skill.",
-      "Ask Claude to make or edit a xlsx file and check that a file comes back."
+      "These skills are built in, so there is nothing to install.",
+      "In Claude, open Settings > Capabilities.",
+      "Turn on \"Code execution and file creation\". Newer layouts call it \"Create and edit files\".",
+      "Open Plugins in the left sidebar (called Customize on some accounts) and check that the skill is on.",
+      "Test it: ask Claude to make a small xlsx file."
     ],
     "checked_on": "unconfirmed"
   },
@@ -15,9 +17,11 @@
     "type": "skill",
     "use_for": "Create and edit PowerPoint slide decks.",
     "steps": [
-      "Open Claude settings and find the Skills section.",
-      "Turn on the pptx skill.",
-      "Ask Claude to make or edit a pptx file and check that a file comes back."
+      "These skills are built in, so there is nothing to install.",
+      "In Claude, open Settings > Capabilities.",
+      "Turn on \"Code execution and file creation\". Newer layouts call it \"Create and edit files\".",
+      "Open Plugins in the left sidebar (called Customize on some accounts) and check that the skill is on.",
+      "Test it: ask Claude to make a small pptx file."
     ],
     "checked_on": "unconfirmed"
   },
@@ -26,9 +30,11 @@
     "type": "skill",
     "use_for": "Create and edit Word documents: reports, letters, contracts.",
     "steps": [
-      "Open Claude settings and find the Skills section.",
-      "Turn on the docx skill.",
-      "Ask Claude to make or edit a docx file and check that a file comes back."
+      "These skills are built in, so there is nothing to install.",
+      "In Claude, open Settings > Capabilities.",
+      "Turn on \"Code execution and file creation\". Newer layouts call it \"Create and edit files\".",
+      "Open Plugins in the left sidebar (called Customize on some accounts) and check that the skill is on.",
+      "Test it: ask Claude to make a small docx file."
     ],
     "checked_on": "unconfirmed"
   },
@@ -37,9 +43,11 @@
     "type": "skill",
     "use_for": "Read, fill in, merge, split and create PDF files.",
     "steps": [
-      "Open Claude settings and find the Skills section.",
-      "Turn on the pdf skill.",
-      "Ask Claude to make or edit a pdf file and check that a file comes back."
+      "These skills are built in, so there is nothing to install.",
+      "In Claude, open Settings > Capabilities.",
+      "Turn on \"Code execution and file creation\". Newer layouts call it \"Create and edit files\".",
+      "Open Plugins in the left sidebar (called Customize on some accounts) and check that the skill is on.",
+      "Test it: ask Claude to make a small pdf file."
     ],
     "checked_on": "unconfirmed"
   },
@@ -48,10 +56,11 @@
     "type": "connector",
     "use_for": "Find, read and share files and folders in Google Drive.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose Google Drive and click Connect.",
-      "Sign in to Google Drive and allow access.",
-      "Ask Claude a question that needs Google Drive and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   },
@@ -60,10 +69,11 @@
     "type": "connector",
     "use_for": "Search, read and draft email in Gmail.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose Gmail and click Connect.",
-      "Sign in to Gmail and allow access.",
-      "Ask Claude a question that needs Gmail and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   },
@@ -72,10 +82,11 @@
     "type": "connector",
     "use_for": "See your schedule and find free time in Google Calendar.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose Google Calendar and click Connect.",
-      "Sign in to Google Calendar and allow access.",
-      "Ask Claude a question that needs Google Calendar and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   },
@@ -84,10 +95,11 @@
     "type": "connector",
     "use_for": "Search and read Slack messages and channels, and post messages.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose Slack and click Connect.",
-      "Sign in to Slack and allow access.",
-      "Ask Claude a question that needs Slack and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   },
@@ -96,10 +108,11 @@
     "type": "connector",
     "use_for": "Look up and update HubSpot contacts, companies and deals.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose HubSpot and click Connect.",
-      "Sign in to HubSpot and allow access.",
-      "Ask Claude a question that needs HubSpot and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   },
@@ -108,10 +121,11 @@
     "type": "connector",
     "use_for": "Look up and update Zoho CRM leads, contacts and deals.",
     "steps": [
-      "Open Claude settings and find the Connectors section.",
-      "Choose Zoho CRM and click Connect.",
-      "Sign in to Zoho CRM and allow access.",
-      "Ask Claude a question that needs Zoho CRM and check that it answers from your data."
+      "In Claude on web or desktop, open Plugins in the left sidebar (called Customize on some accounts).",
+      "Search for the exact connector name and open it. There are two entries with this name. Choose the one described as 'Connect Claude to Zoho CRM'.",
+      "Select Connect, then sign in and review the permissions.",
+      "Test it with a request that only reads data.",
+      "On a Team or Enterprise plan, an owner may need to enable it first."
     ],
     "checked_on": "unconfirmed"
   }
