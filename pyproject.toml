@@ -13,6 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+evals = ["anthropic"]  # only the paid AI test needs it
 
 [tool.setuptools]
 py-modules = ["server", "core"]
