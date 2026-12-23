@@ -1,5 +1,6 @@
 """Core: action registry, search, safety check, action log, errors."""
 import asyncio
+import json
 import os
 import re
 import sqlite3
@@ -79,6 +80,22 @@ def connections() -> list[dict]:
         s = status()
         out.append({"app": app, "status": s} if s == "connected" else {"app": app, "status": s, "fix": fix})
     return out
+
+
+# ---- setup finder -----------------------------------------------------------
+CATALOG: list[dict] = json.loads((Path(__file__).parent / "catalog.json").read_text())
+
+
+def find_setup(names: list[str] | None = None) -> dict:
+    if not names:  # the catalog without steps: the AI picks names, then asks for those
+        return {"items": [{k: i[k] for k in ("name", "type", "use_for")} for i in CATALOG]}
+    if len(names) > 3:
+        raise GatewayError("INVALID_INPUT", "Ask for at most 3 names at a time.")
+    by_name = {i["name"].lower(): i for i in CATALOG}
+    bad = [n for n in names if n.lower() not in by_name]
+    if bad:  # names are public catalog text, so listing the valid ones leaks nothing
+        raise GatewayError("UNKNOWN_SETUP_NAME", "Unknown name. Use these exact names: " + ", ".join(i["name"] for i in CATALOG) + ".")
+    return {"items": [{k: i[k] for k in ("name", "type", "use_for", "steps")} for i in (by_name[n.lower()] for n in names)]}
 
 
 # ---- log --------------------------------------------------------------------
