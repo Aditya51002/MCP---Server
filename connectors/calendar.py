@@ -33,9 +33,10 @@ def _token_file() -> Path:
 
 def _read() -> dict | None:
     try:
-        return json.loads(_token_file().read_text())
+        d = json.loads(_token_file().read_text())
     except (OSError, ValueError):
         return None
+    return d if isinstance(d, dict) else None  # valid JSON that is not an object would crash status()
 
 
 def _save(data: dict) -> None:

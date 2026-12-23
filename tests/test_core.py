@@ -61,6 +61,7 @@ def test_search_finds_right_action_first():
     assert core.search("zzz nothing") == []
     assert len(core.search("list")) <= 5
     assert core.search("list", app="other") == []
+    assert core.search("list", app=" FAKE ") == core.search("list", app="fake") != []  # the AI may write "GitHub"
 
 
 def test_search_query_length():

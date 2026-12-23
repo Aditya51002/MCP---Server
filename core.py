@@ -69,7 +69,7 @@ def search(query: str, app: str | None = None) -> list[dict]:
     if not 1 <= len(query) <= 200:
         raise GatewayError("INVALID_INPUT", "query must be 1-200 characters.")
     q = _words(query)
-    scored = [(len(q & _words(a.id + " " + a.description)), a) for a in ACTIONS.values() if not app or a.app == app]
+    scored = [(len(q & _words(a.id + " " + a.description)), a) for a in ACTIONS.values() if not app or a.app == app.strip().lower()]
     scored = sorted((s for s in scored if s[0]), key=lambda s: -s[0])  # stable: ties keep registry order
     return [
         {"id": a.id, "app": a.app, "kind": a.kind, "description": a.description,

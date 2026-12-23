@@ -178,3 +178,10 @@ def test_token_file_is_private_and_scope_is_narrow():
     assert stat.S_IMODE(calendar._token_file().stat().st_mode) == 0o600
     assert calendar.SCOPE == "https://www.googleapis.com/auth/calendar.events"
     assert not str(calendar._dir()).startswith(str(calendar.Path(__file__).parent.parent))  # outside the project
+
+
+@pytest.mark.parametrize("junk", ["[1]", '"text"', "123", "null", "{not json"])
+def test_token_file_that_is_not_an_object_means_not_connected(junk):
+    calendar._token_file().write_text(junk)
+    assert calendar.status() == "not_connected"
+    assert core.connections()[0]["status"] == "not_connected"
