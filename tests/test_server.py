@@ -70,9 +70,9 @@ async def test_errors_are_tool_errors_with_json(tool, args, code):
 
 async def test_runs_over_stdio(tmp_path):
     params = StdioServerParameters(command=sys.executable, args=["server.py"], cwd=str(ROOT),
-                                   env={"ONE_MCP_DB": str(tmp_path / "log.db"), "PATH": "/usr/bin:/bin"})
+                                   env={"ONE_MCP_DB": str(tmp_path / "log.db"), "ONE_MCP_HOME": str(tmp_path / "home"), "PATH": "/usr/bin:/bin"})
     async with Client(params) as c:
         names = {t.name for t in (await c.list_tools()).tools}
         r = await c.call_tool("list_connections", {})
     assert names == {"find_actions", "run_read_action", "run_write_action", "list_connections", "find_setup"}
-    assert body(r) == {"connections": [{"app": "github", "status": "not_connected", "fix": github.FIX}]}
+    assert [(x["app"], x["status"]) for x in body(r)["connections"]] == [("github", "not_connected"), ("calendar", "not_connected")]
