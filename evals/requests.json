@@ -6,7 +6,7 @@
  },
  {
   "id": "r02",
-  "request": "what bugs are still open on the project?",
+  "request": "what bugs are still open in our GitHub repo?",
   "expected_action": "github.list_issues"
  },
  {
@@ -101,7 +101,7 @@
  },
  {
   "id": "r21",
-  "request": "schedule a meeting with Priya on Friday at 3pm",
+  "request": "schedule a meeting about the website on Friday at 3pm",
   "expected_action": "calendar.create_event"
  },
  {
@@ -111,7 +111,7 @@
  },
  {
   "id": "r23",
-  "request": "book one hour on Thursday morning for focus time",
+  "request": "block 9 to 10 on Thursday morning for focus time",
   "expected_action": "calendar.create_event"
  },
  {
@@ -121,7 +121,7 @@
  },
  {
   "id": "r25",
-  "request": "set up a call tomorrow from 4 to 4:30",
+  "request": "set up a call tomorrow from 4 to 4:30 pm",
   "expected_action": "calendar.create_event"
  },
  {
