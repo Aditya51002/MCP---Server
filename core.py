@@ -177,7 +177,7 @@ async def _run(kind: str, action: Action | None, raw: Any) -> dict:
             )
         except GatewayError as e:
             last = e
-            if e.code != "APP_ERROR":
+            if e.code != "APP_ERROR" or not e.retryable:  # only transient app failures are worth a second try
                 break
         except Exception:  # never forward exception text: it may hold a token or a raw reply
             last = GatewayError("APP_ERROR", f"{action.app} failed unexpectedly.", True)

@@ -1,0 +1,119 @@
+import httpx2
+import pytest
+
+import core
+from connectors import github
+from core import GatewayError
+
+pytestmark = pytest.mark.anyio
+seen = []
+
+
+def issue(n, pr=False, **kw):
+    d = {"number": n, "title": f"t{n}", "state": "open", "html_url": f"https://github.com/o/r/issues/{n}",
+         "user": {"login": "bob"}, "labels": [{"name": "bug"}], "comments": 2,
+         "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "body": "hi"}
+    if pr:
+        d["pull_request"] = {}
+    return d | kw
+
+
+def serve(monkeypatch, handler):
+    seen.clear()
+
+    def h(req):
+        seen.append(req)
+        return handler(req)
+    monkeypatch.setattr(github, "_transport", httpx2.MockTransport(h))
+
+
+@pytest.fixture(autouse=True)
+def connected(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_FAKE")
+    core.register("github", github.ACTIONS, github.status, github.FIX)
+
+
+async def list_(**kw):
+    return await core.run_action("read", "github.list_issues", {"owner": "o", "repo": "r"} | kw)
+
+
+async def test_list_drops_pull_requests(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[issue(1), issue(2, pr=True), issue(3)]))
+    r = await list_()
+    assert [i["number"] for i in r["data"]] == [1, 3] and r["truncated"] is False
+    assert r["data"][0] == {"number": 1, "title": "t1", "state": "open", "url": "https://github.com/o/r/issues/1",
+                            "author": "bob", "labels": ["bug"], "comments": 2,
+                            "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z"}
+    assert seen[0].headers["authorization"] == "Bearer ghp_FAKE" and seen[0].url.params["state"] == "open"
+
+
+async def test_truncated_is_right_after_dropping_pull_requests(monkeypatch):
+    # 100 raw items, half pull requests: 50 issues on page 1 -> more than 20 -> truncated
+    page = [issue(n, pr=n % 2 == 0) for n in range(1, 101)]
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=page))
+    r = await list_()
+    assert len(r["data"]) == 20 and r["truncated"] is True and len(seen) == 1
+    # 25 raw items, 6 of them pull requests -> 19 issues -> not truncated
+    page = [issue(n, pr=n <= 6) for n in range(1, 26)]
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=page))
+    r = await list_()
+    assert len(r["data"]) == 19 and r["truncated"] is False
+
+
+async def test_list_reads_next_page_when_first_is_mostly_pull_requests(monkeypatch):
+    def h(req):
+        p = int(req.url.params["page"])
+        return httpx2.Response(200, json=[issue(p * 1000 + n, pr=n > 5) for n in range(100)] if p < 3 else [issue(9999)])
+    serve(monkeypatch, h)
+    r = await list_()
+    assert len(r["data"]) == 13 and r["truncated"] is False and len(seen) == 3
+
+
+async def test_get_issue(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(7, body="x" * 5000)))
+    r = await core.run_action("read", "github.get_issue", {"owner": "o", "repo": "r", "issue_number": 7})
+    assert r["data"]["number"] == 7 and len(r["data"]["body"]) == 2000
+    assert seen[0].url.path == "/repos/o/r/issues/7"
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(8, pr=True)))
+    with pytest.raises(GatewayError) as e:
+        await core.run_action("read", "github.get_issue", {"owner": "o", "repo": "r", "issue_number": 8})
+    assert e.value.code == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("bad", [{"owner": "o/../x"}, {"repo": ".."}, {"repo": "r/issues"}, {"repo": "r?x=1"}, {"owner": "-a"}, {"state": "nope"}])
+async def test_input_cannot_change_the_url(monkeypatch, bad):
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[]))
+    with pytest.raises(GatewayError) as e:
+        await list_(**bad)
+    assert e.value.code == "INVALID_INPUT" and seen == []
+
+
+@pytest.mark.parametrize("resp,code,retryable", [
+    (httpx2.Response(404, json={"message": "Not Found SECRETREPLY"}), "NOT_FOUND", False),
+    (httpx2.Response(401), "NOT_CONNECTED", False),
+    (httpx2.Response(403, headers={"x-ratelimit-remaining": "0"}), "RATE_LIMITED", True),
+    (httpx2.Response(429), "RATE_LIMITED", True),
+    (httpx2.Response(403, json={"message": "Resource not accessible"}), "APP_ERROR", False),
+])
+async def test_error_mapping(monkeypatch, resp, code, retryable):
+    serve(monkeypatch, lambda req: resp)
+    with pytest.raises(GatewayError) as e:
+        await list_()
+    assert e.value.code == code and e.value.retryable is retryable
+    assert "SECRETREPLY" not in e.value.message and "ghp_" not in e.value.message and len(seen) == 1
+
+
+async def test_server_error_is_retried_once(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(502))
+    with pytest.raises(GatewayError) as e:
+        await list_()
+    assert e.value.code == "APP_ERROR" and e.value.retryable and len(seen) == 2
+
+
+async def test_missing_token_is_not_connected_and_makes_no_call(monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN")
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[]))
+    with pytest.raises(GatewayError) as e:
+        await list_()
+    assert e.value.code == "NOT_CONNECTED" and "GITHUB_TOKEN" in e.value.message and seen == []
+    assert core.connections()[0]["status"] == "not_connected"
