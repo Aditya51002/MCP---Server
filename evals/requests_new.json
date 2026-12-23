@@ -1,0 +1,52 @@
+[
+ {
+  "id": "r31",
+  "request": "are there any unresolved problems reported on our repo?",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r32",
+  "request": "show me everything people reported last month, fixed or not",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r33",
+  "request": "can you read me what #214 is about?",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r34",
+  "request": "what's the status of GitHub issue 9",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r35",
+  "request": "do I have any calls on Thursday?",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r36",
+  "request": "what does my day look like on the 30th",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r37",
+  "request": "add lunch with the design team on Friday at 1pm to my calendar",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r38",
+  "request": "reserve 2 to 3 pm tomorrow for the budget review",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r39",
+  "request": "close issue 42 on GitHub, it's fixed",
+  "expected_action": null
+ },
+ {
+  "id": "r40",
+  "request": "forward my last email from Priya to the team",
+  "expected_action": null
+ }
+]
