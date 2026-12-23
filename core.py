@@ -1,0 +1,174 @@
+"""Core: action registry, search, safety check, action log, errors."""
+import asyncio
+import os
+import re
+import sqlite3
+import sys
+import time
+from collections import deque
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Literal
+
+from pydantic import BaseModel, ValidationError
+
+TIMEOUT = 10.0
+RATE_LIMIT, RATE_WINDOW = 30, 60.0  # shortcut: in-memory, resets on restart; fine for one user
+MAX_ITEMS = 20
+# shortcut: tiny stopword list, word matching only; upgrade to embeddings if search evals miss
+STOP = {"the", "and", "for", "with", "from", "that", "this", "all", "my", "me", "to", "of", "a", "an", "in", "on", "is", "it"}
+
+
+class GatewayError(Exception):
+    def __init__(self, code: str, message: str, retryable: bool = False):
+        super().__init__(message)
+        self.code, self.message, self.retryable = code, message, retryable
+
+    def payload(self) -> dict:
+        return {"error": {"code": self.code, "message": self.message, "retryable": self.retryable}}
+
+
+@dataclass(frozen=True)
+class Action:
+    id: str  # "github.list_issues"
+    kind: Literal["read", "write"]
+    description: str
+    input_model: type[BaseModel]
+    run: Callable[[BaseModel], Awaitable[Any]]
+
+    @property
+    def app(self) -> str:
+        return self.id.split(".", 1)[0]
+
+
+ACTIONS: dict[str, Action] = {}
+CONNECTORS: dict[str, tuple[Callable[[], str], str]] = {}  # app -> (status(), fix text)
+_calls: deque[float] = deque()
+
+
+def register(app: str, actions: list[Action], status: Callable[[], str], fix: str) -> None:
+    CONNECTORS[app] = (status, fix)
+    for a in actions:
+        ACTIONS[a.id] = a
+
+
+# ---- search -----------------------------------------------------------------
+def _words(text: str) -> set[str]:
+    ws = re.findall(r"[a-z0-9]+", text.lower())
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in ws} - STOP
+
+
+def search(query: str, app: str | None = None) -> list[dict]:
+    if not 1 <= len(query) <= 200:
+        raise GatewayError("INVALID_INPUT", "query must be 1-200 characters.")
+    q = _words(query)
+    scored = [(len(q & _words(a.id + " " + a.description)), a) for a in ACTIONS.values() if not app or a.app == app]
+    scored = sorted((s for s in scored if s[0]), key=lambda s: -s[0])  # stable: ties keep registry order
+    return [
+        {"id": a.id, "app": a.app, "kind": a.kind, "description": a.description,
+         "input_schema": a.input_model.model_json_schema()}
+        for _, a in scored[:5]
+    ]
+
+
+def connections() -> list[dict]:
+    out = []
+    for app, (status, fix) in CONNECTORS.items():
+        s = status()
+        out.append({"app": app, "status": s} if s == "connected" else {"app": app, "status": s, "fix": fix})
+    return out
+
+
+# ---- log --------------------------------------------------------------------
+_SCHEMA = """CREATE TABLE IF NOT EXISTS action_log (
+  id INTEGER PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  tool TEXT NOT NULL,
+  action_id TEXT,
+  status TEXT NOT NULL,
+  error_code TEXT,
+  duration_ms INTEGER NOT NULL
+)"""
+
+
+def _log(tool: str, action_id: str | None, code: str | None, started: float) -> None:
+    path = Path(os.environ.get("ONE_MCP_DB") or Path.home() / ".one-mcp-gateway" / "log.db")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute(_SCHEMA)
+            db.execute(
+                "INSERT INTO action_log (created_at, tool, action_id, status, error_code, duration_ms) VALUES (?,?,?,?,?,?)",
+                (datetime.now(timezone.utc).isoformat(), tool, action_id, "error" if code else "ok", code,
+                 int((time.monotonic() - started) * 1000)),
+            )
+    except (sqlite3.Error, OSError) as e:  # a broken log must not block the action; stdout is reserved for MCP
+        print(f"action log failed: {type(e).__name__}", file=sys.stderr)
+
+
+# ---- safety check + run -----------------------------------------------------
+async def run_action(kind: Literal["read", "write"], action_id: Any, raw: Any) -> dict:
+    started = time.monotonic()
+    action = ACTIONS.get(action_id) if isinstance(action_id, str) else None  # unknown text is never logged
+    code = None
+    try:
+        return await _run(kind, action, raw)
+    except GatewayError as e:
+        code = e.code
+        raise
+    except Exception:  # e.g. a connector's status() crashed; keep the error format and the log honest
+        code = "APP_ERROR"
+        raise GatewayError("APP_ERROR", "The gateway hit an unexpected problem checking or running this action.", True)
+    finally:
+        _log(f"run_{kind}_action", action.id if action else None, code, started)
+
+
+async def _run(kind: str, action: Action | None, raw: Any) -> dict:
+    if action is None:
+        raise GatewayError("UNKNOWN_ACTION", "No such action. Use find_actions to get valid action ids.")
+    if action.kind != kind:
+        raise GatewayError("WRONG_TOOL", f"{action.id} is a {action.kind} action. Use run_{action.kind}_action instead.")
+    try:
+        args = action.input_model.model_validate(raw)
+    except ValidationError as e:  # name the fields only: error text would echo the input values
+        fields = ", ".join(".".join(map(str, x["loc"])) or "input" for x in e.errors())
+        raise GatewayError("INVALID_INPUT", f"Invalid input for {action.id}. Check: {fields}. find_actions shows the schema.")
+    now = time.monotonic()
+    while _calls and now - _calls[0] > RATE_WINDOW:
+        _calls.popleft()
+    if len(_calls) >= RATE_LIMIT:
+        raise GatewayError("RATE_LIMITED", f"More than {RATE_LIMIT} actions in a minute. Wait a minute and retry.", True)
+    _calls.append(now)
+    status, fix = CONNECTORS[action.app]
+    if (s := status()) != "connected":
+        raise GatewayError("NOT_CONNECTED", f"{action.app} is {s.replace('_', ' ')}. {fix}")
+
+    last: GatewayError | None = None
+    for _ in range(2 if kind == "read" else 1):  # a write is never retried
+        try:
+            data = await asyncio.wait_for(action.run(args), TIMEOUT)
+            last = None
+            break
+        except asyncio.TimeoutError:
+            last = GatewayError(
+                "TIMEOUT",
+                f"{action.app} did not answer in {TIMEOUT:g}s. Try again later." if kind == "read"
+                else f"{action.app} did not answer in {TIMEOUT:g}s. Check {action.app} to see if the change was made before trying again.",
+                kind == "read",
+            )
+        except GatewayError as e:
+            last = e
+            if e.code != "APP_ERROR":
+                break
+        except Exception:  # never forward exception text: it may hold a token or a raw reply
+            last = GatewayError("APP_ERROR", f"{action.app} failed unexpectedly.", True)
+    if last:
+        if kind == "write":
+            last.retryable = False  # the call reached the app
+        raise last
+    if kind == "write":
+        return {"action_id": action.id, "data": data}
+    truncated = isinstance(data, list) and len(data) > MAX_ITEMS
+    return {"action_id": action.id, "data": data[:MAX_ITEMS] if truncated else data, "truncated": truncated}

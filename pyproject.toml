@@ -1,0 +1,23 @@
+[project]
+name = "one-mcp-gateway"
+version = "0.1.0"
+description = "One local MCP server: GitHub and Google Calendar actions plus a setup finder."
+requires-python = ">=3.10"
+dependencies = [
+  "mcp[cli]>=2.4,<3",
+  "httpx2>=2.10",  # the HTTP client the MCP SDK installs
+  "pydantic>=2.12",
+  "google-auth",
+  "google-auth-oauthlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+py-modules = ["server", "core"]
+packages = ["connectors"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
