@@ -16,16 +16,17 @@ from typing import Any, Awaitable, Callable, Literal
 from pydantic import BaseModel, ValidationError
 
 TIMEOUT = 10.0
-RATE_LIMIT, RATE_WINDOW = 30, 60.0  # shortcut: in-memory, resets on restart; fine for one user
+RATE_LIMIT, RATE_WINDOW = 30, 60.0  # shortcut: counted in memory, resets on restart, upgrade when more than one user or process shares the server
 MAX_ITEMS = 20
 # shortcut: tiny stopword list, word matching only; upgrade to embeddings if search evals miss
 STOP = {"the", "and", "for", "with", "from", "that", "this", "all", "my", "me", "to", "of", "a", "an", "in", "on", "is", "it"}
 
 
 class GatewayError(Exception):
-    def __init__(self, code: str, message: str, retryable: bool = False):
+    def __init__(self, code: str, message: str, retryable: bool = False, nothing_changed: bool = False):
         super().__init__(message)
-        self.code, self.message, self.retryable = code, message, retryable
+        # nothing_changed: the app definitely did not act, so even a write may be retried
+        self.code, self.message, self.retryable, self.nothing_changed = code, message, retryable, nothing_changed
 
     def payload(self) -> dict:
         return {"error": {"code": self.code, "message": self.message, "retryable": self.retryable}}
@@ -51,6 +52,18 @@ class Action:
 ACTIONS: dict[str, Action] = {}
 CONNECTORS: dict[str, tuple[Callable[[], str], str]] = {}  # app -> (status(), fix text)
 _calls: deque[float] = deque()
+
+
+def home() -> Path:
+    return Path(os.environ.get("ONE_MCP_HOME") or Path.home() / ".one-mcp-gateway")
+
+
+def private_home() -> Path:
+    """The gateway's own folder (log, Google token), created or repaired so only the user can open it."""
+    d = home()
+    d.mkdir(parents=True, exist_ok=True)
+    os.chmod(d, 0o700)  # also fixes a folder that already existed with looser rights
+    return d
 
 
 def register(app: str, actions: list[Action], status: Callable[[], str], fix: str) -> None:
@@ -115,9 +128,12 @@ _SCHEMA = """CREATE TABLE IF NOT EXISTS action_log (
 
 
 def _log(tool: str, action_id: str | None, code: str | None, started: float) -> None:
-    path = Path(os.environ.get("ONE_MCP_DB") or Path.home() / ".one-mcp-gateway" / "log.db")
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        if custom := os.environ.get("ONE_MCP_DB"):  # a folder the user chose is theirs: do not change its rights
+            path = Path(custom)
+            path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            path = private_home() / "log.db"
         with closing(sqlite3.connect(path)) as db, db:
             db.execute(_SCHEMA)
             db.execute(
@@ -186,8 +202,8 @@ async def _run(kind: str, action: Action | None, raw: Any) -> dict:
         except Exception:  # never forward exception text: it may hold a token or a raw reply
             last = GatewayError("APP_ERROR", f"{action.app} failed unexpectedly.", True)
     if last:
-        if kind == "write":
-            last.retryable = False  # the call reached the app
+        if kind == "write" and not last.nothing_changed:
+            last.retryable = False  # the call reached the app, so we cannot know the change was not made
         raise last
     if kind == "write":
         return {"action_id": action.id, "data": data}

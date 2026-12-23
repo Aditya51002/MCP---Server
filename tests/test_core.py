@@ -1,5 +1,6 @@
 import asyncio
 import sqlite3
+import stat
 
 import pytest
 from pydantic import BaseModel
@@ -163,3 +164,24 @@ async def test_rate_limit_window_expires(monkeypatch):
         await core.run_action("read", "fake.list_issues", {"name": "a"})
     await asyncio.sleep(0.1)
     await core.run_action("read", "fake.list_issues", {"name": "a"})
+
+
+@pytest.mark.parametrize("existing", [None, 0o755])
+async def test_default_log_folder_is_private_whether_new_or_existing(monkeypatch, tmp_path, existing):
+    home = tmp_path / "gw"
+    monkeypatch.delenv("ONE_MCP_DB")
+    monkeypatch.setenv("ONE_MCP_HOME", str(home))
+    if existing:
+        home.mkdir()
+        home.chmod(existing)
+    await core.run_action("read", "fake.list_issues", {"name": "a"})
+    assert stat.S_IMODE(home.stat().st_mode) == 0o700 and (home / "log.db").exists()
+
+
+async def test_custom_log_path_leaves_its_folder_alone(monkeypatch, tmp_path):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    shared.chmod(0o755)
+    monkeypatch.setenv("ONE_MCP_DB", str(shared / "x.db"))
+    await core.run_action("read", "fake.list_issues", {"name": "a"})
+    assert stat.S_IMODE(shared.stat().st_mode) == 0o755 and (shared / "x.db").exists()

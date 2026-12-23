@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx2
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
-from core import Action, GatewayError, Partial
+from core import Action, GatewayError, Partial, home, private_home
 
 SCOPE = "https://www.googleapis.com/auth/calendar.events"  # the only permission we ask for
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # fixed, so an edited token file cannot redirect the secrets
@@ -23,12 +23,8 @@ _transport = None  # tests put an httpx2.MockTransport here
 _cache: dict = {}  # access token and its expiry time, kept for this process only
 
 
-def _dir() -> Path:
-    return Path(os.environ.get("ONE_MCP_HOME") or Path.home() / ".one-mcp-gateway")
-
-
 def _token_file() -> Path:
-    return _dir() / "google_token.json"
+    return home() / "google_token.json"
 
 
 def _read() -> dict | None:
@@ -40,8 +36,8 @@ def _read() -> dict | None:
 
 
 def _save(data: dict) -> None:
+    private_home()
     p = _token_file()
-    p.parent.mkdir(parents=True, exist_ok=True)
     with os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(data, f)
     os.chmod(p, 0o600)  # also fixes a file that already existed with looser rights
@@ -102,7 +98,8 @@ def _fail(r: httpx2.Response) -> GatewayError:
     code = r.status_code
     if code == 401:
         _cache.clear()  # the next try refreshes the token
-        return GatewayError("APP_ERROR", "Google rejected the access token. Try again.", True)
+        return GatewayError("APP_ERROR", "Google rejected the sign-in token and did not act on the request. "
+                                         "Sign in again, then retry. " + FIX, True, nothing_changed=True)
     if code == 429 or (code == 403 and "ateLimitExceeded" in r.text):
         return GatewayError("RATE_LIMITED", "Google Calendar rate limit reached. Wait a minute and try again.", True)
     if code == 403:
@@ -149,7 +146,7 @@ ACTIONS = [
 def login() -> None:
     from google_auth_oauthlib.flow import InstalledAppFlow  # only needed for sign-in
 
-    secret = _dir() / "google_client_secret.json"
+    secret = home() / "google_client_secret.json"
     if not secret.exists():
         sys.exit(f"Save your Google OAuth client file as {secret} first (see README).")
     creds = InstalledAppFlow.from_client_secrets_file(str(secret), [SCOPE]).run_local_server(port=0, prompt="consent")

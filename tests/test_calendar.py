@@ -1,5 +1,6 @@
 import asyncio
 import json
+import shutil
 import stat
 
 import httpx2
@@ -177,7 +178,6 @@ def test_token_file_is_private_and_scope_is_narrow():
     calendar._save({"refresh_token": "x"})
     assert stat.S_IMODE(calendar._token_file().stat().st_mode) == 0o600
     assert calendar.SCOPE == "https://www.googleapis.com/auth/calendar.events"
-    assert not str(calendar._dir()).startswith(str(calendar.Path(__file__).parent.parent))  # outside the project
 
 
 @pytest.mark.parametrize("junk", ["[1]", '"text"', "123", "null", "{not json"])
@@ -185,3 +185,61 @@ def test_token_file_that_is_not_an_object_means_not_connected(junk):
     calendar._token_file().write_text(junk)
     assert calendar.status() == "not_connected"
     assert core.connections()[0]["status"] == "not_connected"
+
+
+@pytest.mark.parametrize("existing", [None, 0o755])
+def test_save_makes_the_folder_private_whether_new_or_existing(existing):
+    home = core.home()
+    shutil.rmtree(home)  # the fixture already signed in, so start from no folder at all
+    if existing:
+        home.mkdir(parents=True)
+        home.chmod(existing)
+    calendar._save({"refresh_token": "x"})
+    assert stat.S_IMODE(home.stat().st_mode) == 0o700 and stat.S_IMODE(calendar._token_file().stat().st_mode) == 0o600
+
+
+async def test_rejected_write_says_sign_in_again_and_may_be_retried(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(401))
+    with pytest.raises(GatewayError) as e:
+        await run("write", "create_event", title="x", start=START, end=END)
+    assert len(api_calls()) == 1  # never re-sent by the gateway
+    assert e.value.retryable is True and "Sign in again, then retry" in e.value.message and "login" in e.value.message
+    assert calendar._cache == {}
+
+
+async def test_unclear_write_failure_is_still_not_retryable(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(503))
+    with pytest.raises(GatewayError) as e:
+        await run("write", "create_event", title="x", start=START, end=END)
+    assert e.value.retryable is False
+
+
+class FakeFlow:
+    scopes = None
+
+    @classmethod
+    def from_client_secrets_file(cls, path, scopes):
+        FakeFlow.scopes = scopes
+        return cls()
+
+    def run_local_server(self, **kw):
+        FakeFlow.kw = kw
+        return type("C", (), {"to_json": lambda s: json.dumps({"refresh_token": "rt-NEW-SECRET", "client_id": "c", "client_secret": "s"})})()
+
+
+def test_login_asks_only_for_calendar_events_and_saves_a_private_token(monkeypatch, capsys):
+    monkeypatch.setattr("google_auth_oauthlib.flow.InstalledAppFlow", FakeFlow)
+    calendar._token_file().unlink()
+    (core.home() / "google_client_secret.json").write_text("{}")
+    calendar.login()
+    assert FakeFlow.scopes == ["https://www.googleapis.com/auth/calendar.events"]
+    assert json.loads(calendar._token_file().read_text())["refresh_token"] == "rt-NEW-SECRET"
+    assert stat.S_IMODE(calendar._token_file().stat().st_mode) == 0o600 and calendar.status() == "connected"
+    out = capsys.readouterr()
+    assert "SECRET" not in out.out + out.err
+
+
+def test_login_without_client_file_stops_with_a_clear_message():
+    with pytest.raises(SystemExit) as e:
+        calendar.login()
+    assert "google_client_secret.json" in str(e.value)
