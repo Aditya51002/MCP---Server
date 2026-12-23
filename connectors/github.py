@@ -91,6 +91,6 @@ async def get_issue(a: GetIssue) -> dict:
 
 
 ACTIONS = [
-    Action("github.list_issues", "read", "List issues of a GitHub repository (open, closed or all). Pull requests are left out.", ListIssues, list_issues),
-    Action("github.get_issue", "read", "Get one GitHub issue by number, with its text.", GetIssue, get_issue),
+    Action("github.list_issues", "read", "List the issues in a GitHub repository: open bugs, feature requests and other tasks, or closed ones, or all of them. Use it to browse or count many issues at once. Pull requests are left out.", ListIssues, list_issues),
+    Action("github.get_issue", "read", "Get one GitHub issue when you know its number (for example 42): its title, status, labels, author and full text. Use it to read a single issue.", GetIssue, get_issue),
 ]

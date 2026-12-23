@@ -78,11 +78,22 @@ def _words(text: str) -> set[str]:
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in ws} - STOP
 
 
+def _takes_a_number(a: Action) -> bool:
+    return any(f.is_required() and f.annotation is int for f in a.input_model.model_fields.values())
+
+
 def search(query: str, app: str | None = None) -> list[dict]:
     if not 1 <= len(query) <= 200:
         raise GatewayError("INVALID_INPUT", "query must be 1-200 characters.")
-    q = _words(query)
-    scored = [(len(q & _words(a.id + " " + a.description)), a) for a in ACTIONS.values() if not app or a.app == app.strip().lower()]
+    q, number = _words(query), re.search(r"\b\d+\b", query)
+    scored = []
+    for a in ACTIONS.values():
+        if app and a.app != app.strip().lower():
+            continue
+        s = len(q & _words(a.id + " " + a.description))
+        if s and number and _takes_a_number(a):  # "issue 42" means one issue: it beats the action that lists many
+            s += 1
+        scored.append((s, a))
     scored = sorted((s for s in scored if s[0]), key=lambda s: -s[0])  # stable: ties keep registry order
     return [
         {"id": a.id, "app": a.app, "kind": a.kind, "description": a.description,

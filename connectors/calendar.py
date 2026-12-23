@@ -138,8 +138,8 @@ async def create_event(a: CreateEvent) -> dict:
 
 
 ACTIONS = [
-    Action("calendar.list_events", "read", "List events in the user's primary Google Calendar between a start and an end time.", ListEvents, list_events),
-    Action("calendar.create_event", "write", "Create an event in the user's primary Google Calendar with a title, start and end time.", CreateEvent, create_event),
+    Action("calendar.list_events", "read", "List the events and meetings in the user's Google Calendar between a start and an end time. Use it to see what is scheduled or whether the user is free.", ListEvents, list_events),
+    Action("calendar.create_event", "write", "Create a new event or meeting in the user's Google Calendar with a title, a start time and an end time. Use it to schedule, book or add something to the calendar.", CreateEvent, create_event),
 ]
 
 
