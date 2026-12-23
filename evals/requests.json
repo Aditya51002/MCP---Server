@@ -1,0 +1,152 @@
+[
+ {
+  "id": "r01",
+  "request": "show me the open issues in my repo",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r02",
+  "request": "what bugs are still open on the project?",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r03",
+  "request": "list all the closed issues",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r04",
+  "request": "any issues filed on GitHub this week?",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r05",
+  "request": "what does the backlog look like for our repository",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r06",
+  "request": "give me every issue, open or closed",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r07",
+  "request": "which tickets are waiting on us in GitHub",
+  "expected_action": "github.list_issues"
+ },
+ {
+  "id": "r08",
+  "request": "show me issue 42",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r09",
+  "request": "open the details of GitHub issue number 118",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r10",
+  "request": "what does issue #7 say?",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r11",
+  "request": "get the description of issue 305 in the repo",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r12",
+  "request": "who opened issue 56 and what labels does it have",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r13",
+  "request": "tell me about bug report 12 on GitHub",
+  "expected_action": "github.get_issue"
+ },
+ {
+  "id": "r14",
+  "request": "what's on my calendar tomorrow?",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r15",
+  "request": "show my meetings for next week",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r16",
+  "request": "am I free on Friday afternoon?",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r17",
+  "request": "list my events between Monday and Wednesday",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r18",
+  "request": "what do I have scheduled today",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r19",
+  "request": "do I have anything booked on 24 December?",
+  "expected_action": "calendar.list_events"
+ },
+ {
+  "id": "r20",
+  "request": "create a calendar event called Team lunch tomorrow at noon",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r21",
+  "request": "schedule a meeting with Priya on Friday at 3pm",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r22",
+  "request": "add a dentist appointment on 5 January at 9am to my calendar",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r23",
+  "request": "book one hour on Thursday morning for focus time",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r24",
+  "request": "put the project review on my calendar for Monday at 10",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r25",
+  "request": "set up a call tomorrow from 4 to 4:30",
+  "expected_action": "calendar.create_event"
+ },
+ {
+  "id": "r26",
+  "request": "send an email to my manager about the delay",
+  "expected_action": null
+ },
+ {
+  "id": "r27",
+  "request": "create a new GitHub issue about the login bug",
+  "expected_action": null
+ },
+ {
+  "id": "r28",
+  "request": "delete my meeting with Priya on Friday",
+  "expected_action": null
+ },
+ {
+  "id": "r29",
+  "request": "post a message in the team Slack channel",
+  "expected_action": null
+ },
+ {
+  "id": "r30",
+  "request": "merge the pull request for the payments fix",
+  "expected_action": null
+ }
+]
