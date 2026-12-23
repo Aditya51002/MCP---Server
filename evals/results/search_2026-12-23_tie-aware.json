@@ -1,0 +1,809 @@
+{
+ "date": "2026-12-23",
+ "model": "none (word matching in core.search, no AI model)",
+ "sets": {
+  "original": {
+   "real_only_4_actions": {
+    "orders": 24,
+    "answerable": {
+     "requests": 25,
+     "right_action_first": {
+      "mean": 14,
+      "min": 11,
+      "max": 17
+     },
+     "right_action_in_top5": {
+      "mean": 19,
+      "min": 19,
+      "max": 19
+     },
+     "search_returned_nothing": {
+      "mean": 6,
+      "min": 6,
+      "max": 6
+     }
+    },
+    "no_answer": {
+     "requests": 5,
+     "search_returned_nothing": {
+      "mean": 3,
+      "min": 3,
+      "max": 3
+     }
+    },
+    "per_request": [
+     {
+      "id": "r01",
+      "request": "show me the open issues in my repo",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r02",
+      "request": "what bugs are still open in our GitHub repo?",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r03",
+      "request": "list all the closed issues",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue",
+       "calendar.list_events"
+      ]
+     },
+     {
+      "id": "r04",
+      "request": "any issues filed on GitHub this week?",
+      "expected": "github.list_issues",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r05",
+      "request": "what does the backlog look like for our repository",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues"
+      ]
+     },
+     {
+      "id": "r06",
+      "request": "give me every issue, open or closed",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r07",
+      "request": "which tickets are waiting on us in GitHub",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r08",
+      "request": "show me issue 42",
+      "expected": "github.get_issue",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r09",
+      "request": "open the details of GitHub issue number 118",
+      "expected": "github.get_issue",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r10",
+      "request": "what does issue #7 say?",
+      "expected": "github.get_issue",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r11",
+      "request": "get the description of issue 305 in the repo",
+      "expected": "github.get_issue",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.list_issues"
+      ]
+     },
+     {
+      "id": "r12",
+      "request": "who opened issue 56 and what labels does it have",
+      "expected": "github.get_issue",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r13",
+      "request": "tell me about bug report 12 on GitHub",
+      "expected": "github.get_issue",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r14",
+      "request": "what's on my calendar tomorrow?",
+      "expected": "calendar.list_events",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r15",
+      "request": "show my meetings for next week",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r16",
+      "request": "am I free on Friday afternoon?",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r17",
+      "request": "list my events between Monday and Wednesday",
+      "expected": "calendar.list_events",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "github.list_issues",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r18",
+      "request": "what do I have scheduled today",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r19",
+      "request": "do I have anything booked on 24 December?",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r20",
+      "request": "create a calendar event called Team lunch tomorrow at noon",
+      "expected": "calendar.create_event",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.create_event",
+       "calendar.list_events"
+      ]
+     },
+     {
+      "id": "r21",
+      "request": "schedule a meeting about the website on Friday at 3pm",
+      "expected": "calendar.create_event",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r22",
+      "request": "add a dentist appointment on 5 January at 9am to my calendar",
+      "expected": "calendar.create_event",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r23",
+      "request": "block 9 to 10 on Thursday morning for focus time",
+      "expected": "calendar.create_event",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r24",
+      "request": "put the project review on my calendar for Monday at 10",
+      "expected": "calendar.create_event",
+      "first_rate": 0.5,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r25",
+      "request": "set up a call tomorrow from 4 to 4:30 pm",
+      "expected": "calendar.create_event",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r26",
+      "request": "send an email to my manager about the delay",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r27",
+      "request": "create a new GitHub issue about the login bug",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r28",
+      "request": "delete my meeting with Priya on Friday",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r29",
+      "request": "post a message in the team Slack channel",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r30",
+      "request": "merge the pull request for the payments fix",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues"
+      ]
+     }
+    ]
+   },
+   "real_plus_82_fake": {
+    "orders": 20,
+    "answerable": {
+     "requests": 25,
+     "right_action_first": {
+      "mean": 10.2,
+      "min": 8,
+      "max": 13
+     },
+     "right_action_in_top5": {
+      "mean": 16.1,
+      "min": 13,
+      "max": 18
+     },
+     "search_returned_nothing": {
+      "mean": 4,
+      "min": 4,
+      "max": 4
+     }
+    },
+    "no_answer": {
+     "requests": 5,
+     "search_returned_nothing": {
+      "mean": 1,
+      "min": 1,
+      "max": 1
+     }
+    },
+    "per_request": [
+     {
+      "id": "r01",
+      "request": "show me the open issues in my repo",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.get_issue",
+       "github.list_pull_requests",
+       "github.create_pull_request"
+      ]
+     },
+     {
+      "id": "r02",
+      "request": "what bugs are still open in our GitHub repo?",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.list_pull_requests",
+       "github.create_pull_request",
+       "github.list_contributors",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r03",
+      "request": "list all the closed issues",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.list_pull_requests",
+       "stripe.list_invoices",
+       "github.list_contributors",
+       "calendar.list_access_rules"
+      ]
+     },
+     {
+      "id": "r04",
+      "request": "any issues filed on GitHub this week?",
+      "expected": "github.list_issues",
+      "first_rate": 0.6,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.list_issues",
+       "github.list_contributors",
+       "calendar.get_settings",
+       "github.get_pull_request"
+      ]
+     },
+     {
+      "id": "r05",
+      "request": "what does the backlog look like for our repository",
+      "expected": "github.list_issues",
+      "first_rate": 0.15,
+      "top5_rate": 0.4,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_contributors",
+       "github.list_branches",
+       "github.star_repository",
+       "github.list_releases",
+       "github.get_file_contents"
+      ]
+     },
+     {
+      "id": "r06",
+      "request": "give me every issue, open or closed",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.list_pull_requests",
+       "stripe.list_invoices",
+       "gmail.search_messages",
+       "github.get_issue"
+      ]
+     },
+     {
+      "id": "r07",
+      "request": "which tickets are waiting on us in GitHub",
+      "expected": "github.list_issues",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_issues",
+       "github.list_contributors",
+       "github.get_issue",
+       "github.get_pull_request",
+       "github.list_branches"
+      ]
+     },
+     {
+      "id": "r08",
+      "request": "show me issue 42",
+      "expected": "github.get_issue",
+      "first_rate": 0.4,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.list_issues"
+      ]
+     },
+     {
+      "id": "r09",
+      "request": "open the details of GitHub issue number 118",
+      "expected": "github.get_issue",
+      "first_rate": 0.4,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.list_issues",
+       "github.get_pull_request",
+       "github.list_pull_requests",
+       "github.create_pull_request"
+      ]
+     },
+     {
+      "id": "r10",
+      "request": "what does issue #7 say?",
+      "expected": "github.get_issue",
+      "first_rate": 0.4,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.list_issues"
+      ]
+     },
+     {
+      "id": "r11",
+      "request": "get the description of issue 305 in the repo",
+      "expected": "github.get_issue",
+      "first_rate": 0.3,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_issue",
+       "github.get_pull_request",
+       "calendar.get_event",
+       "github.get_repository",
+       "calendar.get_settings"
+      ]
+     },
+     {
+      "id": "r12",
+      "request": "who opened issue 56 and what labels does it have",
+      "expected": "github.get_issue",
+      "first_rate": 0.05,
+      "top5_rate": 0.7,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_contributors",
+       "calendar.list_access_rules",
+       "github.get_issue",
+       "github.list_labels",
+       "gmail.list_labels"
+      ]
+     },
+     {
+      "id": "r13",
+      "request": "tell me about bug report 12 on GitHub",
+      "expected": "github.get_issue",
+      "first_rate": 0,
+      "top5_rate": 0.25,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.list_contributors",
+       "github.get_issue",
+       "github.get_pull_request",
+       "github.list_branches",
+       "github.star_repository"
+      ]
+     },
+     {
+      "id": "r14",
+      "request": "what's on my calendar tomorrow?",
+      "expected": "calendar.list_events",
+      "first_rate": 0.6,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "calendar.create_event",
+       "calendar.list_access_rules",
+       "gmail.search_messages",
+       "calendar.get_settings"
+      ]
+     },
+     {
+      "id": "r15",
+      "request": "show my meetings for next week",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.get_settings",
+       "weather.get_forecast"
+      ]
+     },
+     {
+      "id": "r16",
+      "request": "am I free on Friday afternoon?",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r17",
+      "request": "list my events between Monday and Wednesday",
+      "expected": "calendar.list_events",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_events",
+       "stripe.list_invoices",
+       "github.list_contributors",
+       "calendar.list_access_rules",
+       "github.list_branches"
+      ]
+     },
+     {
+      "id": "r18",
+      "request": "what do I have scheduled today",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r19",
+      "request": "do I have anything booked on 24 December?",
+      "expected": "calendar.list_events",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r20",
+      "request": "create a calendar event called Team lunch tomorrow at noon",
+      "expected": "calendar.create_event",
+      "first_rate": 1,
+      "top5_rate": 1,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.create_event",
+       "calendar.list_events",
+       "calendar.get_event",
+       "calendar.update_event",
+       "calendar.list_access_rules"
+      ]
+     },
+     {
+      "id": "r21",
+      "request": "schedule a meeting about the website on Friday at 3pm",
+      "expected": "calendar.create_event",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r22",
+      "request": "add a dentist appointment on 5 January at 9am to my calendar",
+      "expected": "calendar.create_event",
+      "first_rate": 0.1,
+      "top5_rate": 0.45,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "sheets.append_rows",
+       "calendar.list_access_rules",
+       "calendar.get_settings",
+       "calendar.list_events",
+       "calendar.get_event"
+      ]
+     },
+     {
+      "id": "r23",
+      "request": "block 9 to 10 on Thursday morning for focus time",
+      "expected": "calendar.create_event",
+      "first_rate": 0.2,
+      "top5_rate": 0.6,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "time.convert_time_zone",
+       "calendar.get_settings",
+       "time.get_current_time",
+       "calendar.list_events",
+       "calendar.create_event"
+      ]
+     },
+     {
+      "id": "r24",
+      "request": "put the project review on my calendar for Monday at 10",
+      "expected": "calendar.create_event",
+      "first_rate": 0.05,
+      "top5_rate": 0.65,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "calendar.list_access_rules",
+       "calendar.get_settings",
+       "github.get_pull_request",
+       "calendar.list_events",
+       "calendar.get_event"
+      ]
+     },
+     {
+      "id": "r25",
+      "request": "set up a call tomorrow from 4 to 4:30 pm",
+      "expected": "calendar.create_event",
+      "first_rate": 0,
+      "top5_rate": 0,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "slack.set_status"
+      ]
+     },
+     {
+      "id": "r26",
+      "request": "send an email to my manager about the delay",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "gmail.search_messages",
+       "gmail.list_drafts",
+       "gmail.trash_message",
+       "hubspot.get_contact",
+       "gmail.get_thread"
+      ]
+     },
+     {
+      "id": "r27",
+      "request": "create a new GitHub issue about the login bug",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.create_branch",
+       "github.create_pull_request",
+       "github.get_issue",
+       "slides.create_presentation",
+       "hubspot.create_contact"
+      ]
+     },
+     {
+      "id": "r28",
+      "request": "delete my meeting with Priya on Friday",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 1,
+      "returned_in_first_order": []
+     },
+     {
+      "id": "r29",
+      "request": "post a message in the team Slack channel",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "slack.get_channel_history",
+       "slack.search_messages",
+       "slack.list_channels",
+       "slack.add_reaction",
+       "gmail.search_messages"
+      ]
+     },
+     {
+      "id": "r30",
+      "request": "merge the pull request for the payments fix",
+      "expected": null,
+      "first_rate": null,
+      "top5_rate": null,
+      "returned_nothing_rate": 0,
+      "returned_in_first_order": [
+       "github.get_pull_request",
+       "github.list_issues",
+       "github.list_pull_requests",
+       "github.create_pull_request"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
