@@ -72,12 +72,53 @@ async def test_list_reads_next_page_when_first_is_mostly_pull_requests(monkeypat
 async def test_get_issue(monkeypatch):
     serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(7, body="x" * 5000)))
     r = await core.run_action("read", "github.get_issue", {"owner": "o", "repo": "r", "issue_number": 7})
-    assert r["data"]["number"] == 7 and len(r["data"]["body"]) == 2000
+    assert r["data"]["number"] == 7 and len(r["data"]["body"]) == 2000 and r["data"]["body_truncated"] is True
     assert seen[0].url.path == "/repos/o/r/issues/7"
     serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(8, pr=True)))
     with pytest.raises(GatewayError) as e:
         await core.run_action("read", "github.get_issue", {"owner": "o", "repo": "r", "issue_number": 8})
-    assert e.value.code == "NOT_FOUND"
+    assert e.value.code == "NOT_FOUND" and "pull request" in e.value.message
+
+
+async def test_body_flag_is_false_when_text_fits(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=issue(7, body="x" * 2000)))
+    r = await core.run_action("read", "github.get_issue", {"owner": "o", "repo": "r", "issue_number": 7})
+    assert len(r["data"]["body"]) == 2000 and r["data"]["body_truncated"] is False
+
+
+async def test_page_limit_with_more_pages_is_reported_truncated(monkeypatch):
+    # every page is full (1 issue + 99 pull requests): after 10 pages we have 10 issues but cannot know the end
+    serve(monkeypatch, lambda req: httpx2.Response(200, json=[issue(1)] + [issue(n, pr=True) for n in range(2, 101)]))
+    r = await list_()
+    assert len(seen) == 10 and len(r["data"]) == 10 and r["truncated"] is True
+
+
+async def test_renamed_repo_redirect_is_followed_on_github_with_token(monkeypatch):
+    def h(req):
+        if req.url.path == "/repos/o/old/issues":
+            return httpx2.Response(301, headers={"location": "https://api.github.com/repositories/9/issues?state=open&per_page=100&page=1"})
+        return httpx2.Response(200, json=[issue(1)])
+    serve(monkeypatch, h)
+    r = await list_(repo="old")
+    assert [i["number"] for i in r["data"]] == [1] and [q.url.path for q in seen] == ["/repos/o/old/issues", "/repositories/9/issues"]
+    assert all(q.headers["authorization"] == "Bearer ghp_FAKE" for q in seen)
+
+
+@pytest.mark.parametrize("target", [
+    "https://evil.example/steal", "http://api.github.com/x", "https://api.github.com.evil.example/x",
+    "https://api.github.com@evil.example/x", "https://api.github.com:8443/x"])
+async def test_redirect_elsewhere_is_never_followed(monkeypatch, target):
+    serve(monkeypatch, lambda req: httpx2.Response(302, headers={"location": target}))
+    with pytest.raises(GatewayError) as e:
+        await list_()
+    assert e.value.code == "APP_ERROR" and len(seen) == 1 and "evil" not in e.value.message
+
+
+async def test_redirect_loop_stops(monkeypatch):
+    serve(monkeypatch, lambda req: httpx2.Response(301, headers={"location": "https://api.github.com/loop"}))
+    with pytest.raises(GatewayError) as e:
+        await list_()
+    assert e.value.code == "APP_ERROR" and len(seen) == 4
 
 
 @pytest.mark.parametrize("bad", [{"owner": "o/../x"}, {"repo": ".."}, {"repo": "r/issues"}, {"repo": "r?x=1"}, {"owner": "-a"}, {"state": "nope"}])

@@ -31,6 +31,10 @@ class GatewayError(Exception):
         return {"error": {"code": self.code, "message": self.message, "retryable": self.retryable}}
 
 
+class Partial(list):
+    """A list the connector knows may be incomplete; the result is reported as truncated."""
+
+
 @dataclass(frozen=True)
 class Action:
     id: str  # "github.list_issues"
@@ -187,5 +191,5 @@ async def _run(kind: str, action: Action | None, raw: Any) -> dict:
         raise last
     if kind == "write":
         return {"action_id": action.id, "data": data}
-    truncated = isinstance(data, list) and len(data) > MAX_ITEMS
-    return {"action_id": action.id, "data": data[:MAX_ITEMS] if truncated else data, "truncated": truncated}
+    truncated = isinstance(data, list) and (len(data) > MAX_ITEMS or isinstance(data, Partial))
+    return {"action_id": action.id, "data": list(data[:MAX_ITEMS]) if truncated else data, "truncated": truncated}
