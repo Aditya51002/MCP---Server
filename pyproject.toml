@@ -2,7 +2,7 @@
 name = "one-mcp-gateway"
 version = "0.1.0"
 description = "One local MCP server: GitHub and Google Calendar actions plus a setup finder."
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # mcp 2.4 needs 3.11
 dependencies = [
   "mcp[cli]>=2.4,<3",
   "httpx2>=2.10",  # the HTTP client the MCP SDK installs
